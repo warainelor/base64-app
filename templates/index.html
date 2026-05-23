@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Base64 Encoder/Decoder</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 20px;
+            background-color: #f5f5f5;
+        }
+        .container {
+            background-color: white;
+            border-radius: 8px;
+            padding: 30px;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+        }
+        h1 {
+            text-align: center;
+            color: #333;
+        }
+        .tabs {
+            display: flex;
+            margin-bottom: 20px;
+        }
+        .tab {
+            flex: 1;
+            padding: 10px;
+            text-align: center;
+            background-color: #eee;
+            cursor: pointer;
+            border: 1px solid #ddd;
+        }
+        .tab.active {
+            background-color: #fff;
+            border-bottom: none;
+            font-weight: bold;
+        }
+        .tab-content {
+            display: none;
+            padding: 20px;
+            border: 1px solid #ddd;
+            border-radius: 0 0 8px 8px;
+            background-color: #fff;
+        }
+        .tab-content.active {
+            display: block;
+        }
+        textarea {
+            width: 100%;
+            height: 150px;
+            padding: 10px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            resize: vertical;
+        }
+        button {
+            background-color: #007bff;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 16px;
+            margin-top: 10px;
+        }
+        button:hover {
+            background-color: #0056b3;
+        }
+        .copy-btn {
+            background-color: #28a745;
+            margin-left: 10px;
+        }
+        .copy-btn:hover {
+            background-color: #1e7e34;
+        }
+        .error {
+            color: #dc3545;
+            margin-top: 10px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Base64 Encoder/Decoder</h1>
+        
+        <div class="tabs">
+            <div class="tab active" onclick="switchTab('encode')">Encode to Base64</div>
+            <div class="tab" onclick="switchTab('decode')">Decode from Base64</div>
+        </div>
+        
+        <div id="encode" class="tab-content active">
+            <textarea id="encode-input" placeholder="Enter text to encode..."></textarea>
+            <div style="margin-top: 10px;">
+                <button onclick="encodeText()">Encode</button>
+                <button class="copy-btn" onclick="copyResult('encode-result')">Copy Result</button>
+            </div>
+            <div id="encode-result" style="margin-top: 10px; padding: 10px; background-color: #f8f9fa; border-radius: 4px; min-height: 20px;"></div>
+        </div>
+        
+        <div id="decode" class="tab-content">
+            <textarea id="decode-input" placeholder="Enter base64 string to decode..."></textarea>
+            <div style="margin-top: 10px;">
+                <button onclick="decodeText()">Decode</button>
+                <button class="copy-btn" onclick="copyResult('decode-result')">Copy Result</button>
+            </div>
+            <div id="decode-result" style="margin-top: 10px; padding: 10px; background-color: #f8f9fa; border-radius: 4px; min-height: 20px;"></div>
+        </div>
+    </div>
+
+    <script>
+        function switchTab(tabName) {
+            // Hide all tab content
+            document.querySelectorAll('.tab-content').forEach(content => {
+                content.classList.remove('active');
+            });
+            
+            // Remove active class from all tabs
+            document.querySelectorAll('.tab').forEach(tab => {
+                tab.classList.remove('active');
+            });
+            
+            // Show selected tab content and mark tab as active
+            document.getElementById(tabName).classList.add('active');
+            document.querySelector(`.tab[onclick="switchTab('${tabName}')"]`).classList.add('active');
+        }
+        
+        async function encodeText() {
+            const input = document.getElementById('encode-input').value;
+            const resultElement = document.getElementById('encode-result');
+            
+            if (!input) {
+                resultElement.innerHTML = '<span class="error">Please enter text to encode</span>';
+                return;
+            }
+            
+            try {
+                const response = await fetch('/encode', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({text: input})
+                });
+                
+                const data = await response.json();
+                
+                if (response.ok) {
+                    resultElement.innerText = data.result;
+                } else {
+                    resultElement.innerHTML = '<span class="error">' + data.error + '</span>';
+                }
+            } catch (error) {
+                resultElement.innerHTML = '<span class="error">Error connecting to server</span>';
+            }
+        }
+        
+        async function decodeText() {
+            const input = document.getElementById('decode-input').value;
+            const resultElement = document.getElementById('decode-result');
+            
+            if (!input) {
+                resultElement.innerHTML = '<span class="error">Please enter base64 string to decode</span>';
+                return;
+            }
+            
+            try {
+                const response = await fetch('/decode', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({text: input})
+                });
+                
+                const data = await response.json();
+                
+                if (response.ok) {
+                    resultElement.innerText = data.result;
+                } else {
+                    resultElement.innerHTML = '<span class="error">' + data.error + '</span>';
+                }
+            } catch (error) {
+                resultElement.innerHTML = '<span class="error">Error connecting to server</span>';
+            }
+        }
+        
+        function copyResult(elementId) {
+            const element = document.getElementById(elementId);
+            const text = element.innerText;
+            
+            if (!text) {
+                alert('No result to copy');
+                return;
+            }
+            
+            navigator.clipboard.writeText(text).then(() => {
+                alert('Copied to clipboard!');
+            }).catch(err => {
+                console.error('Could not copy text: ', err);
+                alert('Failed to copy to clipboard');
+            });
+        }
+    </script>
+</body>
+</html>
